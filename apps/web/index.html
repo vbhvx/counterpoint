@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="sharp" data-ground="sage" data-buttons="tonal" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Counterpoint: an exchange simulation for developers and bot authors</title>
+<meta name="description" content="A spot exchange simulation on invented markets and simulated funds, with one ordered command log in Postgres, replay that rebuilds the same SHA-256 state hash, and a typed bot SDK.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Counterpoint: an exchange simulation for developers and bot authors">
+<meta property="og:description" content="A spot exchange simulation on invented markets and simulated funds, with replay that rebuilds the same state hash.">
+<meta property="og:image" content="/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#ffffff">
+<!-- <link rel="canonical" href="https://[the project's domain, once there is one]/"> -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/system.css">
+<link rel="stylesheet" href="/assets/ui/cards.css">
+<link rel="stylesheet" href="/assets/motion/motion.css">
+<link rel="stylesheet" href="/assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="/assets/layout/layout.css">
+<link rel="stylesheet" href="/assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #ffffff; --p-surface: #f3f3f3; --p-ink: #232323; --p-muted: #686868;
+  --p-accent: #a1ffcb; --p-accent-ink: #232323; --p-action: #232323; --p-action-ink: #ffffff;
+  --p-inv-bg: #232323; --p-inv-surface: #303030; --p-inv-ink: #ffffff; --p-inv-muted: #a4a4a4;
+  --p-inv-accent: #a1ffcb; --p-inv-accent-ink: #232323; --p-inv-action: #a1ffcb; --p-inv-action-ink: #232323;
+  --font-display: "Urbanist", system-ui, sans-serif;
+  --font-text: "Urbanist", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
+}
+</style>
+<link rel="stylesheet" href="/assets/ui/base.css">
+<link rel="stylesheet" href="/assets/ui/terminal-run/fragment.css">
+<link rel="stylesheet" href="/assets/ui/code/fragment.css">
+<link rel="stylesheet" href="/assets/diagrams/diagram.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="/assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="/assets/moments/moments.js">
+<link rel="modulepreload" href="/assets/moments/lib.js">
+<link rel="modulepreload" href="/assets/moments/liquid-type/moment.js">
+<link rel="modulepreload" href="/assets/moments/counter-rolls/moment.js">
+<style>
+/* ---- the product's own trading UI (the app's look: dark panels, mono figures, buy #3ecf8e, sell #ef6b5b) ---- */
+.cp { --cp-bg: #0f1216; --cp-panel: #151a20; --cp-line: #262d36; --cp-ink: #e3e7ec; --cp-muted: #8f99a6;
+  --cp-buy: #3ecf8e; --cp-sell: #ef6b5b;
+  background: var(--cp-bg); color: var(--cp-ink); border: 1px solid var(--cp-line); border-radius: 8px;
+  font: 400 13px/1.45 var(--font-text); box-shadow: 0 24px 48px -24px rgb(0 0 0 / .45); overflow: hidden; }
+.cp .num, .cp__num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.cp__bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--cp-line); background: var(--cp-panel); white-space: nowrap; }
+.cp__dots { display: inline-flex; gap: 6px; } .cp__dots i { width: 9px; height: 9px; border-radius: 50%; background: #39414c; }
+.cp__mkt { font-weight: 500; }
+.cp__last { font-family: var(--font-mono); color: var(--cp-buy); }
+.cp__badge { font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 4px; border: 1px solid #d9a441; color: #f0c26a; }
+.cp__spacer { flex: 1; }
+.cp__body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.08fr); }
+.cp__col { padding: 12px 14px 14px; min-width: 0; }
+.cp__col + .cp__col { border-left: 1px solid var(--cp-line); }
+.cp__h { font-size: 12px; font-weight: 500; color: var(--cp-muted); margin: 0 0 8px; display: flex; justify-content: space-between; }
+.cp__rows { display: grid; gap: 1px; }
+.cp__r { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 2px 0; font-family: var(--font-mono); font-size: 12.5px; font-variant-numeric: tabular-nums; position: relative; }
+.cp__r--3 { grid-template-columns: auto minmax(0, 1fr) auto; }
+.cp__r > span:last-child { text-align: right; color: #c3cad3; }
+.cp__r--3 > span:nth-child(2) { text-align: right; color: #c3cad3; }
+.cp__r--3 > span:last-child { color: var(--cp-muted); }
+.cp__ask > span:first-child, .cp__sell { color: var(--cp-sell); }
+.cp__bid > span:first-child, .cp__buy { color: var(--cp-buy); }
+.cp__ask::before, .cp__bid::before { content: ""; position: absolute; right: 0; top: 1px; bottom: 1px; width: var(--d, 30%); opacity: .14; }
+.cp__ask::before { background: var(--cp-sell); } .cp__bid::before { background: var(--cp-buy); }
+.cp__mid { display: flex; justify-content: space-between; padding: 6px 0; margin: 4px 0; border-block: 1px solid var(--cp-line); font-family: var(--font-mono); font-size: 13px; }
+.cp__mid span:last-child { color: var(--cp-muted); font-size: 12px; }
+.cp__seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--cp-line); border-radius: 6px; overflow: hidden; margin-bottom: 10px; font-size: 12.5px; text-align: center; }
+.cp__seg span { padding: 5px 0; color: var(--cp-muted); }
+.cp__seg .is-buy { background: rgb(62 207 142 / .16); color: var(--cp-buy); font-weight: 500; }
+.cp__seg .is-on { background: #222932; color: var(--cp-ink); }
+.cp__field { display: grid; gap: 3px; margin-bottom: 8px; }
+.cp__field small { font-size: 12px; color: var(--cp-muted); }
+.cp__field b { font: 400 13px/1 var(--font-mono); display: flex; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--cp-line); border-radius: 6px; background: var(--cp-panel); }
+.cp__field b i { font-style: normal; color: var(--cp-muted); }
+.cp__line { display: flex; justify-content: space-between; font-size: 12px; color: var(--cp-muted); margin: 2px 0; }
+.cp__line span:last-child { font-family: var(--font-mono); color: #c3cad3; }
+.cp__go { margin-top: 10px; padding: 9px 0; border-radius: 6px; background: var(--cp-buy); color: #06281a; text-align: center; font-weight: 500; }
+/* the hero art's lit sage ground with one soft light and a fine grain (the page's one effect, CSS) */
+.hero__art { background:
+    radial-gradient(70% 60% at 18% 12%, color-mix(in oklab, var(--ground-surface) 80%, white), transparent 70%),
+    radial-gradient(60% 50% at 90% 100%, color-mix(in oklab, var(--ground-bg) 80%, var(--ground-accent)), transparent 70%),
+    var(--ground-bg); }
+.hero__art::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .22; mix-blend-mode: multiply; z-index: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .3 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+/* the hero's small card: the fill and its ledger lines */
+.cp-note { position: absolute; background: #ffffff; color: #1d2125; border-radius: 8px; padding: 14px 16px; box-shadow: 0 0 0 1px rgb(0 0 0 / .08), 0 18px 36px -18px rgb(0 0 0 / .4); font-size: 13px; }
+.cp-note__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.cp-note__row h3 { font: 500 14px/1.3 var(--font-text); margin: 0; }
+.cp-chip { font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 4px; background: #def7ea; color: #0b5a35; }
+.cp-note__ln { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid rgb(0 0 0 / .07); color: #3d4247; }
+.cp-note__ln i { width: 18px; height: 18px; flex: none; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 12px; background: #e7f4ec; color: #17673f; }
+.cp-note__ln b { font-weight: 500; color: #16181a; font-family: var(--font-mono); font-size: 12.5px; }
+.hero__art > .ly-piece--main { z-index: 1; }
+.hero__art > .cp-note { left: var(--s-6); bottom: var(--s-6); width: 300px; z-index: 2; }
+.hero__art > .ly-piece--main .cp__body { padding-right: var(--ly-cut-room); }
+.hero__art > .ly-piece--main .cp__bar { padding-right: calc(14px + var(--ly-cut-room)); }
+.hero__proof { font-size: var(--t-small); color: var(--muted); max-width: 46ch; }
+.hero__proof b { font-weight: 500; color: var(--ink); }
+@media (max-width: 1023px) { .hero__art > .cp-note { left: var(--s-4); bottom: var(--s-4); width: 270px; } }
+@media (max-width: 639px) { .hero__art .cp__body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .hero__art .cp__col--ticket { display: none; } .hero__art .cp__r--3 { grid-template-columns: auto minmax(0, 1fr); } .hero__art .cp__r--3 > span:last-child { display: none; } }
+
+/* the replay window across the wrap (app-frame) */
+.app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--cp-bg); border: 1px solid var(--cp-line); border-radius: 8px; box-shadow: 0 24px 48px -28px rgb(0 0 0 / .4); }
+.app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.app > .app__pane + .app__pane { border-left: 1px solid var(--cp-line); }
+.app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--cp-bg)); pointer-events: none; }
+.cp-log__head { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; padding: 10px 16px; font-size: 12px; color: var(--cp-muted); border-bottom: 1px solid var(--cp-line); }
+.cp-log__row { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; padding: 9px 16px; border-bottom: 1px solid #1b2128; font-size: 13px; align-items: baseline; }
+.cp-log__row > span:first-child { font-family: var(--font-mono); color: var(--cp-muted); }
+.cp-log__row > span:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-log__row > span:last-child { font-family: var(--font-mono); font-size: 12px; color: var(--cp-muted); }
+.cp-log__row.is-at { background: #18202a; box-shadow: inset 2px 0 0 var(--cp-buy); }
+.cp-ver { padding: 16px 20px; }
+.cp-ver__top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.cp-ver__top h3 { font: 500 15px/1.3 var(--font-text); margin: 0; color: var(--cp-ink); }
+.cp-ver__btn { margin-left: auto; font-size: 12.5px; font-weight: 500; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--cp-line); background: #1c232c; }
+.cp-step { display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin-bottom: 8px; border: 1px solid var(--cp-line); border-radius: 6px; background: var(--cp-panel); }
+.cp-step > span:first-child { font-size: 12.5px; color: var(--cp-muted); width: 170px; flex: none; }
+.cp-step code { font: 400 12.5px/1.3 var(--font-mono); color: var(--cp-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-step.is-ok { border-color: rgb(62 207 142 / .5); }
+.cp-step.is-ok > span:first-child { color: var(--cp-buy); font-weight: 500; }
+.cp-scrub { display: flex; align-items: center; gap: 10px; margin: 6px 0 16px; font: 400 12px/1 var(--font-mono); color: var(--cp-muted); }
+.cp-scrub i { flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--cp-buy) 62%, #2a313b 62%); }
+.cp-kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.cp-kv > div { padding: 10px 12px; border: 1px solid var(--cp-line); border-radius: 6px; }
+.cp-kv small { display: block; font-size: 12px; color: var(--cp-muted); }
+.cp-kv b { font: 400 14px/1.4 var(--font-mono); }
+@media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+@media (max-width: 1023px) {
+  .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .app > .app__pane--list { max-height: 252px; }
+  .app > .app__pane--list::after { display: none; }
+  .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--cp-line); }
+}
+@media (max-width: 639px) {
+  .app.ui { grid-template-rows: minmax(0, 1fr); }
+  .app > .app__pane--list { display: none; }
+  .app > .app__pane + .app__pane { border-top: 0; }
+  .cp-step > span:first-child { width: 112px; }
+  .cp-kv { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* the four trading cards: one --p-h for the group, a mini UI on each panel */
+#trading .panel { --p-h: 300px; }
+#trading .cp { width: 100%; }
+.cp-mini { padding: 12px 14px; }
+.cp-bal { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 16px; font-size: 12.5px; }
+.cp-bal > span { font-family: var(--font-mono); text-align: right; }
+.cp-bal > .cp-bal__k { font-family: var(--font-text); text-align: left; color: var(--cp-ink); }
+.cp-bal > .cp-bal__h { font-family: var(--font-text); color: var(--cp-muted); font-size: 12px; }
+.cp-bal .is-lock { color: #f0c26a; }
+.cp-ws { font: 400 12.5px/1.75 var(--font-mono); white-space: pre; }
+.cp-ws .k { color: #8fb8ff; } .cp-ws .s { color: #c3cad3; } .cp-ws .n { color: #f0c26a; } .cp-ws .m { color: var(--cp-muted); }
+.cp-bots__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 8px 0; border-bottom: 1px solid #1b2128; font-size: 13px; }
+.cp-bots__row:last-child { border-bottom: 0; }
+.cp-bots__row small { display: block; color: var(--cp-muted); font-size: 12px; }
+.cp-bots__row > span:last-child { font: 400 12px/1.6 var(--font-mono); color: var(--cp-buy); }
+@media (min-width: 1024px) and (max-width: 1279px) { #trading .panel { --p-h: 240px; } }
+@media (max-width: 639px) { #trading .panel { --p-h: 170px; } }
+
+/* the engine chapter's frame and the invariants list */
+#engine .frame--lit { --ratio: 0px; height: 320px; padding: 0; }
+#engine .stage > .at-rise { --ax: max(24px, 50% - 280px); --ay: 56px; --fit-max: 560px; width: min(560px, calc(100% - 48px)); }
+#engine .stage > .at-rise > .ui { width: 100%; }
+#engine .stage { --fade-h: 32px; }
+.facts4 > div { display: grid; gap: var(--s-1); align-content: start; }
+.facts4 b { font-weight: 500; }
+.inv { list-style: none; margin: 0; padding: 0; }
+.inv li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: var(--s-4); padding-block: 10px; border-bottom: 1px solid var(--line); }
+.inv li > span:first-child { font: 400 14px/1.7 var(--font-mono); color: var(--muted); }
+#invariants .frame--split { min-height: 340px; align-self: start; }
+#invariants .stage > .at-rise { --ax: max(24px, 50% - 260px); --ay: 40px; --fit-max: 520px; width: min(520px, calc(100% - 48px)); }
+#invariants .stage > .at-rise > .ui { width: 100%; }
+#pipeline .frame--split { --ratio: 0px; height: 100%; min-height: 360px; padding: 0; }
+#pipeline .frame--split > .dg { position: absolute; inset: 0; max-width: none; }
+.bench-cols h3 { font: 500 var(--t-card)/1.3 var(--font-text); margin: 0 0 var(--s-4); }
+.stats4 > div { display: grid; gap: var(--s-2); align-content: start; }
+.stats4 .t-stat { font-variant-numeric: tabular-nums; }
+.statement .mo-lt__type { max-width: 16ch; }
+@media (min-width: 640px) and (max-width: 1023px) { #trading { --h: 2; } }
+</style>
+</head>
+<body>
+<!-- type: software (site-kind software; an exchange simulator for developers, a developer tool with a fintech subject)
+     deal: hero collage, palette white-mint-tiles, type urbanist (chivo, the first, failed hero-lines), radius sharp, nav nav-mega, close close-type,
+     footer footer-columns, rhythm space, buttons tonal, mark initial, lit ground sage,
+     effect: the lit sage grain ground in the hero art (CSS; silk-folds was dealt, but its live WebGL crashed the checker's headless Chrome), card grounds fluted-glass (#trading)
+     moments: liquid-type (#log statement), counter-rolls (#benchmarks figures row) -->
+
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><span class="mark mark--initial" aria-hidden="true">C</span>Counterpoint</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="#replay">Replay</a></div>
+      <div class="nav__item"><a class="nav__link" href="#pipeline">Pipeline</a></div>
+      <div class="nav__item">
+        <a class="nav__link" href="#trading">Trading <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">Orders</p>
+              <a href="#trading">Matching<span>Price first, then arrival</span></a>
+              <a href="#trading">Reservations<span>Funds lock at placement</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">Data and bots</p>
+              <a href="#trading">Market data<span>Ticker, depth, trades, candles</span></a>
+              <a href="#trading">Bot SDK<span>Three reference bots</span></a>
+            </div>
+            <a class="menu-card span-3 start-10" href="#replay">
+              <div class="panel"><div class="stage stage--fade-br"><div class="at-corner" style="--ax:24px;--ay:24px">
+                <div class="cp cp-mini" aria-hidden="true" style="width:300px">
+                  <div class="cp-bal"><span class="cp-bal__h">Rebuilt from</span><span class="cp-bal__h">Hash</span><span class="cp-bal__h"></span>
+                    <span class="cp-bal__k">seq 0</span><span>9f3a…c21e</span><span class="cp__buy">equal</span>
+                    <span class="cp-bal__k">Snapshot</span><span>9f3a…c21e</span><span class="cp__buy">equal</span></div>
+                </div>
+              </div></div></div>
+              <span class="t-card">Session replay</span>
+              <span class="t-small muted">Verify a replay hash</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#engine">Engine</a></div>
+      <div class="nav__item"><a class="nav__link" href="#invariants">Invariants</a></div>
+      <div class="nav__item"><a class="nav__link" href="#benchmarks">Benchmarks</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="/trade">Open the trading demo</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <h1 id="hero-h">Spot exchange simulator for developers and bots</h1>
+        <p class="hero__lead">Place limit and market orders on two invented markets. Every command goes into one ordered log that replays to the same state.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="/trade">Open the trading demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="/replay">Watch a session replay</a></div>
+        <p class="hero__proof"><b>Simulation only:</b> no real money or market data. New accounts start with 100,000 CRD, 100 SIM and 5,000 ORB.</p>
+      </div>
+      <div class="hero__art span-6 start-7" role="img" aria-label="The Counterpoint trading screen for SIM-CRD, marked Simulation: an order book with asks in red and bids in green around 100.24 CRD, recent trades and a buy order ticket, with a card showing the order filled and its ledger entries summing to zero">
+        <div class="ly-piece ly-piece--main cp" aria-hidden="true">
+          <div class="cp__bar"><span class="cp__dots"><i></i><i></i><i></i></span><span class="cp__mkt">SIM-CRD</span><span class="cp__last">100.24</span><span class="cp__badge">Simulation</span><span class="cp__spacer"></span></div>
+          <div class="cp__body">
+            <div class="cp__col">
+              <p class="cp__h"><span>Order book</span><span>SIM</span></p>
+              <div class="cp__rows">
+                <div class="cp__r cp__ask" style="--d:46%"><span>100.34</span><span>18.0</span></div>
+                <div class="cp__r cp__ask" style="--d:22%"><span>100.32</span><span>8.5</span></div>
+                <div class="cp__r cp__ask" style="--d:34%"><span>100.30</span><span>12.5</span></div>
+                <div class="cp__r cp__ask" style="--d:18%"><span>100.28</span><span>7.2</span></div>
+                <div class="cp__r cp__ask" style="--d:10%"><span>100.26</span><span>3.0</span></div>
+              </div>
+              <div class="cp__mid"><span class="cp__buy">100.24</span><span>spread 0.02</span></div>
+              <div class="cp__rows">
+                <div class="cp__r cp__bid" style="--d:26%"><span>100.24</span><span>9.1</span></div>
+                <div class="cp__r cp__bid" style="--d:40%"><span>100.22</span><span>15.0</span></div>
+                <div class="cp__r cp__bid" style="--d:16%"><span>100.20</span><span>6.4</span></div>
+                <div class="cp__r cp__bid" style="--d:30%"><span>100.18</span><span>11.8</span></div>
+                <div class="cp__r cp__bid" style="--d:52%"><span>100.16</span><span>21.0</span></div>
+                <div class="cp__r cp__bid" style="--d:12%"><span>100.14</span><span>4.6</span></div>
+                <div class="cp__r cp__bid" style="--d:24%"><span>100.12</span><span>9.9</span></div>
+                <div class="cp__r cp__bid" style="--d:36%"><span>100.10</span><span>14.2</span></div>
+              </div>
+            </div>
+            <div class="cp__col">
+              <p class="cp__h"><span>Trades</span><span>Size</span></p>
+              <div class="cp__rows">
+                <div class="cp__r cp__r--3"><span class="cp__buy">100.24</span><span>10.0</span><span>14:02:11</span></div>
+                <div class="cp__r cp__r--3"><span class="cp__sell">100.22</span><span>2.5</span><span>14:02:08</span></div>
+                <div class="cp__r cp__r--3"><span class="cp__buy">100.24</span><span>4.0</span><span>14:02:05</span></div>
+                <div class="cp__r cp__r--3"><span class="cp__buy">100.22</span><span>1.2</span><span>14:01:59</span></div>
+                <div class="cp__r cp__r--3"><span class="cp__sell">100.20</span><span>6.0</span><span>14:01:52</span></div>
+                <div class="cp__r cp__r--3"><span class="cp__sell">100.20</span><span>3.3</span><span>14:01:47</span></div>
+                <div class="cp__r cp__r--3"><span class="cp__buy">100.22</span><span>0.8</span><span>14:01:41</span></div>
+                <div class="cp__r cp__r--3"><span class="cp__buy">100.24</span><span>5.5</span><span>14:01:36</span></div>
+                <div class="cp__r cp__r--3"><span class="cp__sell">100.22</span><span>2.0</span><span>14:01:30</span></div>
+                <div class="cp__r cp__r--3"><span class="cp__sell">100.20</span><span>7.4</span><span>14:01:22</span></div>
+                <div class="cp__r cp__r--3"><span class="cp__buy">100.22</span><span>1.9</span><span>14:01:15</span></div>
+                <div class="cp__r cp__r--3"><span class="cp__buy">100.24</span><span>3.6</span><span>14:01:09</span></div>
+                <div class="cp__r cp__r--3"><span class="cp__sell">100.20</span><span>2.2</span><span>14:01:02</span></div>
+                <div class="cp__r cp__r--3"><span class="cp__sell">100.18</span><span>5.0</span><span>14:00:57</span></div>
+                <div class="cp__r cp__r--3"><span class="cp__buy">100.20</span><span>0.6</span><span>14:00:51</span></div>
+              </div>
+            </div>
+            <div class="cp__col cp__col--ticket">
+              <p class="cp__h"><span>Order ticket</span></p>
+              <div class="cp__seg"><span class="is-buy">Buy</span><span>Sell</span></div>
+              <div class="cp__seg"><span class="is-on">Limit</span><span>Market</span></div>
+              <div class="cp__field"><small>Price</small><b>100.24 <i>CRD</i></b></div>
+              <div class="cp__field"><small>Quantity</small><b>10 <i>SIM</i></b></div>
+              <div class="cp__line"><span>Time in force</span><span>GTC</span></div>
+              <div class="cp__line"><span>Total</span><span>1,002.40</span></div>
+              <div class="cp__line"><span>Available</span><span>100,000.00</span></div>
+              <div class="cp__go">Buy SIM</div>
+              <div class="cp__line" style="margin-top:12px"><span>Open orders</span><span>0</span></div>
+              <div class="cp__line"><span>Locked CRD</span><span>0.00</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="ly-piece cp-note" aria-hidden="true" data-ly-steps="700">
+          <div class="cp-note__row"><h3>Buy 10 SIM at 100.24</h3><span class="cp-chip" data-step data-step-at="4">Filled</span></div>
+          <div class="cp-note__ln" data-step><i>1</i><span>Reserved <b>1,002.40 CRD</b></span></div>
+          <div class="cp-note__ln" data-step><i>2</i><span>Matched <b>10 SIM</b> at <b>100.24</b></span></div>
+          <div class="cp-note__ln" data-step><i>3</i><span>Ledger entries sum to <b>0</b></span></div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="replay" aria-labelledby="replay-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <h2 class="span-5" id="replay-h">Replay any window of the command log</h2>
+        <div class="span-6 start-7 stack-4">
+          <p class="muted">Pick a range of sequence numbers and step through it one command at a time. Verify replay hash rebuilds the state from seq 0 and from the latest snapshot, then compares SHA-256 hashes with the live engine.</p>
+          <p><a class="link" href="/replay">Watch a session replay</a></p>
+        </div>
+      </div>
+      <div class="ui app fill" role="img" aria-label="The session replay screen: the command log on the left with sequence numbers, and on the right a replay stopped at seq 1,042 with three SHA-256 state hashes that match" data-ui-pause-host>
+        <div class="app__pane app__pane--list cp" style="border:0;border-radius:0;box-shadow:none">
+          <div class="cp__bar"><span class="cp__dots"><i></i><i></i><i></i></span><span class="cp__mkt">Command log</span><span class="cp__spacer"></span><span class="cp__badge">Simulation</span></div>
+          <div class="cp-log__head"><span>Seq</span><span>Command</span><span>Events</span></div>
+          <div class="cp-log__row"><span>1,034</span><span>PlaceOrder · SIM-CRD buy 4.0 @ 100.24</span><span>2</span></div>
+          <div class="cp-log__row"><span>1,035</span><span>PlaceOrder · ORB-CRD sell 120 @ 2.315</span><span>1</span></div>
+          <div class="cp-log__row"><span>1,036</span><span>CancelOrder · SIM-CRD</span><span>2</span></div>
+          <div class="cp-log__row"><span>1,037</span><span>PlaceOrder · SIM-CRD sell 2.5 @ 100.22</span><span>3</span></div>
+          <div class="cp-log__row"><span>1,038</span><span>CreateAccount</span><span>4</span></div>
+          <div class="cp-log__row"><span>1,039</span><span>PlaceOrder · SIM-CRD buy 1.2 market</span><span>3</span></div>
+          <div class="cp-log__row"><span>1,040</span><span>CancelAll · ORB-CRD</span><span>5</span></div>
+          <div class="cp-log__row"><span>1,041</span><span>PlaceOrder · SIM-CRD sell 6.0 @ 100.20</span><span>1</span></div>
+          <div class="cp-log__row is-at"><span>1,042</span><span>PlaceOrder · SIM-CRD buy 10 @ 100.24</span><span>4</span></div>
+          <div class="cp-log__row"><span>1,043</span><span>PlaceOrder · ORB-CRD buy 300 IOC</span><span>2</span></div>
+          <div class="cp-log__row"><span>1,044</span><span>CancelOrder · ORB-CRD</span><span>2</span></div>
+          <div class="cp-log__row"><span>1,045</span><span>PlaceOrder · SIM-CRD sell 3.3 @ 100.20</span><span>3</span></div>
+        </div>
+        <div class="app__pane app__pane--open cp" style="border:0;border-radius:0;box-shadow:none">
+          <div class="cp-ver" data-ly-steps="700">
+            <div class="cp-ver__top"><h3>Replay stopped at seq 1,042</h3><span class="cp-ver__btn">Verify replay hash</span></div>
+            <div class="cp-scrub"><span>1,000</span><i></i><span>1,067</span></div>
+            <div class="cp-step" data-step><span>Rebuilt from seq 0</span><code>9f3a 51d0 7be2 44c8 … c21e</code></div>
+            <div class="cp-step" data-step><span>Rebuilt from snapshot</span><code>9f3a 51d0 7be2 44c8 … c21e</code></div>
+            <div class="cp-step" data-step><span>Live engine</span><code>9f3a 51d0 7be2 44c8 … c21e</code></div>
+            <div class="cp-step is-ok" data-step><span>Hashes equal</span><code>SHA-256 · 3 of 3</code></div>
+            <div class="cp-kv">
+              <div><small>Events at 1,042</small><b>4</b></div>
+              <div><small>Trades</small><b>10 SIM @ 100.24</b></div>
+              <div><small>Ledger sum</small><b>0</b></div>
+            </div>
+            <p class="cp__h" style="margin-top:18px"><span>Events at seq 1,042</span><span>4</span></p>
+            <div class="cp-log__row" style="padding-inline:0"><span>1</span><span>Order accepted · buy 10 SIM @ 100.24</span><span>NEW</span></div>
+            <div class="cp-log__row" style="padding-inline:0"><span>2</span><span>Funds reserved · 1,002.40 CRD</span><span>locked</span></div>
+            <div class="cp-log__row" style="padding-inline:0"><span>3</span><span>Trade · 10 SIM @ 100.24</span><span>FILLED</span></div>
+            <div class="cp-log__row" style="padding-inline:0"><span>4</span><span>Ledger entries posted · sum 0</span><span>INV-1</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="pipeline" aria-labelledby="pipeline-h">
+    <div class="wrap">
+      <div class="grid grid--top fill">
+        <div class="span-5 split-col">
+          <h2 id="pipeline-h">One writer puts every command in order</h2>
+          <p class="t-lead">The API validates, authenticates and checks idempotency. A single writer then sequences each command into the log, and the matching engine applies it and emits events.</p>
+          <ul class="stack-2">
+            <li>The ledger, projections and WebSocket fan-out are built from those events.</li>
+            <li>Each batch is written in one Postgres transaction.</li>
+            <li>A client is acknowledged only after COMMIT.</li>
+          </ul>
+          <p><a class="link" href="/ledger">See the ledger</a></p>
+        </div>
+        <div class="frame frame--split frame--lit span-6 start-7" data-visual>
+          <div class="dg" data-diagram='{"layout":"lanes","alt":"Commands from the ordered log in Postgres go to the matching engine, whose events feed the ledger, the projections and the WebSocket fan-out.","curve":"curve","input":{"label":"Command log","icon":"postgres","sub":"one writer"},"core":{"label":"Matching engine","icon":"ui:box"},"lanes":[{"label":"Ledger","icon":"ui:book","sub":"double entry","done":true},{"label":"Projections","icon":"ui:table","sub":"orders, balances","done":true},{"label":"WebSocket","icon":"ui:radio","sub":"fan-out","done":true}]}'></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section g2" id="trading" aria-labelledby="trading-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="trading-h">A spot exchange on two invented markets. <span class="muted">SIM-CRD and ORB-CRD, priced in credits.</span></h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-6 m-nolift">
+            <h3>Matches orders by price, then arrival</h3>
+            <p>Price-time priority with partial fills. Limit or market, GTC or IOC, with self-trade prevention.</p>
+            <div class="panel" data-fx="fluted-glass" data-fx-seed="21" data-fx-params='{"speed":0}'>
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:420px;--ax:max(24px, 50% - 210px);--ay:64px;--ay-sm:16px">
+                <div class="cp cp-mini" data-ly-steps="700" role="img" aria-label="A buy order for 10 SIM filling against two asks">
+                  <p class="cp__h"><span>Buy 10 SIM, limit 100.28</span><span class="cp__buy" data-step data-step-at="3">Filled</span></p>
+                  <div class="cp__rows">
+                    <div class="cp__r cp__ask" style="--d:20%"><span>100.30</span><span>12.5</span></div>
+                    <div class="cp__r cp__ask" data-step style="--d:14%"><span>100.28</span><span>7.2 → 0.2</span></div>
+                    <div class="cp__r cp__ask" data-step style="--d:8%"><span>100.26</span><span>3.0 → 0</span></div>
+                  </div>
+                  <div class="cp__mid"><span class="cp__buy">100.28</span><span>2 trades</span></div>
+                  <div class="cp__rows">
+                    <div class="cp__r cp__bid" style="--d:26%"><span>100.24</span><span>9.1</span></div>
+                    <div class="cp__r cp__bid" style="--d:40%"><span>100.22</span><span>15.0</span></div>
+                    <div class="cp__r cp__bid" style="--d:16%"><span>100.20</span><span>6.4</span></div>
+                    <div class="cp__r cp__bid" style="--d:30%"><span>100.18</span><span>11.8</span></div>
+                    <div class="cp__r cp__bid" style="--d:52%"><span>100.16</span><span>21.0</span></div>
+                    <div class="cp__r cp__bid" style="--d:12%"><span>100.14</span><span>4.6</span></div>
+                  </div>
+                </div>
+              </div></div>
+            </div>
+          </article>
+          <article class="card card--row card--open span-6 m-nolift">
+            <h3>Reserves funds when an order is placed</h3>
+            <p>Funds lock at placement and return on cancel or fill, so no balance drops below zero.</p>
+            <div class="panel" data-fx="fluted-glass" data-fx-seed="34" data-fx-params='{"speed":0}'>
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:64px;--ay-sm:16px">
+                <div class="cp cp-mini" role="img" aria-label="Balances with 1,002.40 CRD locked in an open order">
+                  <p class="cp__h"><span>Balances</span><span>1 open order</span></p>
+                  <div class="cp-bal">
+                    <span class="cp-bal__h">Asset</span><span class="cp-bal__h">Available</span><span class="cp-bal__h">Locked</span>
+                    <span class="cp-bal__k">CRD</span><span>98,997.60</span><span class="is-lock">1,002.40</span>
+                    <span class="cp-bal__k">SIM</span><span>100.0</span><span>0.0</span>
+                    <span class="cp-bal__k">ORB</span><span>5,000</span><span>0</span>
+                  </div>
+                  <div class="cp__mid" style="margin-top:12px"><span>Buy 10 SIM @ 100.24</span><span>GTC</span></div>
+                  <div class="cp__line"><span>On cancel</span><span>1,002.40 back to available</span></div>
+                  <div class="cp__line"><span>On fill</span><span>+10 SIM</span></div>
+                  <p class="cp__h" style="margin-top:12px"><span>Ledger</span><span>sum 0</span></p>
+                  <div class="cp__line"><span>CRD available</span><span>−1,002.40</span></div>
+                  <div class="cp__line"><span>CRD locked</span><span>+1,002.40</span></div>
+                </div>
+              </div></div>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6 m-nolift">
+          <h3>Streams the book over WebSocket</h3>
+          <p>Ticker, depth with gap-free sequence numbers, trades and candles. Slow consumers resync from a snapshot.</p>
+          <div class="panel" data-fx="fluted-glass" data-fx-seed="47" data-fx-params='{"speed":0}'>
+            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:440px;--ax:max(24px, 50% - 220px);--ay:64px;--ay-sm:16px">
+              <div class="cp cp-mini" role="img" aria-label="Depth messages for SIM-CRD with consecutive sequence numbers">
+                <p class="cp__h"><span>depth · SIM-CRD</span><span>WebSocket</span></p>
+<div class="cp-ws"><span class="m">{</span><span class="k">"type"</span>: <span class="s">"snapshot"</span>, <span class="k">"seq"</span>: <span class="n">8812</span> <span class="m">}</span>
+<span class="m">{</span><span class="k">"type"</span>: <span class="s">"delta"</span>, <span class="k">"seq"</span>: <span class="n">8813</span>,
+  <span class="k">"bids"</span>: [[<span class="s">"100.24"</span>, <span class="s">"9.1"</span>]] <span class="m">}</span>
+<span class="m">{</span><span class="k">"type"</span>: <span class="s">"delta"</span>, <span class="k">"seq"</span>: <span class="n">8814</span>,
+  <span class="k">"asks"</span>: [[<span class="s">"100.26"</span>, <span class="s">"0"</span>]] <span class="m">}</span>
+<span class="m">{</span><span class="k">"type"</span>: <span class="s">"delta"</span>, <span class="k">"seq"</span>: <span class="n">8815</span>,
+  <span class="k">"asks"</span>: [[<span class="s">"100.28"</span>, <span class="s">"0.2"</span>]] <span class="m">}</span>
+<span class="m">{</span><span class="k">"type"</span>: <span class="s">"delta"</span>, <span class="k">"seq"</span>: <span class="n">8816</span>,
+  <span class="k">"bids"</span>: [[<span class="s">"100.22"</span>, <span class="s">"15.0"</span>]] <span class="m">}</span></div>
+              </div>
+            </div></div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-6 m-nolift">
+          <h3>Runs your bots against the book</h3>
+          <p>A typed bot SDK over HTTP and WebSocket, with three reference bots to start from.</p>
+          <div class="panel" data-fx="fluted-glass" data-fx-seed="58" data-fx-params='{"speed":0}'>
+            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:64px;--ay-sm:16px">
+              <div class="cp cp-mini" role="img" aria-label="The three reference bots running on SIM-CRD and ORB-CRD">
+                <p class="cp__h"><span>Reference bots</span><span>Running</span></p>
+                <div class="cp-bots__row"><span>Market maker<small>Quotes both sides of SIM-CRD</small></span><span>running</span></div>
+                <div class="cp-bots__row"><span>Noise taker<small>Sends small market orders</small></span><span>running</span></div>
+                <div class="cp-bots__row"><span>Mean reverter<small>Trades back toward the average</small></span><span>running</span></div>
+                <p class="cp__h" style="margin-top:12px"><span>Last orders</span><span>SIM-CRD</span></p>
+                <div class="cp__r cp__r--3"><span class="cp__buy">buy</span><span>100.22 × 5.0</span><span>maker</span></div>
+                <div class="cp__r cp__r--3"><span class="cp__sell">sell</span><span>100.26 × 5.0</span><span>maker</span></div>
+                <div class="cp__r cp__r--3"><span class="cp__buy">buy</span><span>market × 0.8</span><span>taker</span></div>
+              </div>
+            </div></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section statement" id="log" data-moment="liquid-type" aria-labelledby="log-h">
+    <div class="wrap stack-5">
+      <p class="t-label muted">The command log</p>
+      <h2 class="mo-lt__type" id="log-h">The log is the source of truth</h2>
+      <p class="t-lead measure">The in-memory order book is only a cache. When the process restarts, the engine replays the log and rebuilds it.</p>
+    </div>
+  </section>
+
+  <section class="section" id="engine" aria-labelledby="engine-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <h2 class="span-5" id="engine-h">The engine is a TypeScript package</h2>
+        <div class="span-6 start-7 stack-4">
+          <p class="muted">@counterpoint/engine applies commands and returns events, with no runtime dependencies beyond node:crypto. A points-only prediction market will reuse it.</p>
+          <p><a class="link" href="#benchmarks">See the benchmarks</a></p>
+        </div>
+      </div>
+      <div class="frame frame--hero frame--lit" style="margin-top:var(--s-7)">
+        <div class="stage stage--fade-b"><div class="at-rise" data-ui-loop>
+          <div class="ui ui-panel ui-code" data-ui="code">
+            <div class="ui-code__tabs">
+              <span class="ui-code__tab is-on"><i class="ui-code__lang">TS</i>replay.ts</span>
+              <span class="ui-spacer"></span>
+              <span class="ui-chip ui-chip--plain ui-code__chip" data-code-chip>@counterpoint/engine</span>
+            </div>
+            <pre class="ui-code__pre"><code><span class="ui-code__ln" data-n="1"><span class="k">const</span> ex = <span class="k">new</span> <span class="f">Exchange</span>();</span>
+<span class="ui-code__ln is-mark" data-n="2"><span class="k">const</span> r = ex.<span class="f">apply</span>({ seq: <span class="n">1</span>, ts: <span class="n">1700000000000</span>,</span>
+<span class="ui-code__ln" data-n="3">  cmd: { type: <span class="n">"CreateAccount"</span>, accountId: <span class="n">"alice"</span> } });</span>
+<span class="ui-code__ln" data-n="4" data-note="Events: what happened, in order.">r.events;          <span class="c">// what happened, in order</span></span>
+<span class="ui-code__ln" data-n="5" data-note="SHA-256 of the full state, equal after replay.">ex.<span class="f">stateHash</span>();    <span class="c">// SHA-256 of the full state</span></span>
+<span class="ui-code__ln" data-n="6"><span class="c">// replay the same log into a fresh engine</span></span>
+<span class="ui-code__ln" data-n="7"><span class="k">const</span> replica = <span class="k">new</span> <span class="f">Exchange</span>();</span>
+<span class="ui-code__ln" data-n="8"><span class="k">for</span> (<span class="k">const</span> entry <span class="k">of</span> log) replica.<span class="f">apply</span>(entry);</span>
+<span class="ui-code__ln" data-n="9" data-note="Equal hashes: replay reproduced the state.">replica.<span class="f">stateHash</span>() === ex.<span class="f">stateHash</span>(); <span class="c">// true</span></span></code></pre>
+            <div class="ui-code__hint" data-code-hint><span class="ui-dot"></span><span data-code-text>Each command carries its own seq and timestamp.</span></div>
+          </div>
+        </div></div>
+      </div>
+      <div class="grid facts4" style="margin-top:var(--s-7)">
+        <div class="span-3"><b>Integer minor units</b><span class="muted">Amounts are bigint, never floats</span></div>
+        <div class="span-3"><b>No clocks inside</b><span class="muted">Time arrives with each command</span></div>
+        <div class="span-3"><b>No randomness</b><span class="muted">Same log, same state hash</span></div>
+        <div class="span-3"><b>One import</b><span class="muted">node:crypto, for SHA-256</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="invariants" style="--hm: 2" aria-labelledby="invariants-h">
+    <div class="wrap">
+      <div class="grid grid--top fill">
+        <div class="span-6">
+          <h2 id="invariants-h">Eight invariants, each covered by tests</h2>
+          <p class="muted" style="margin-top:var(--s-4)">Property tests run against a deliberately naive reference matcher, and the invariant checker runs after every command.</p>
+          <ol class="inv" style="margin-top:var(--s-6)">
+            <li><span>INV-1</span><span>Every ledger transaction sums to zero</span></li>
+            <li><span>INV-2</span><span>No balance below zero, locked funds included</span></li>
+            <li><span>INV-3</span><span>Better price first, then arrival order</span></li>
+            <li><span>INV-4</span><span>A trade never exceeds either order’s remaining quantity</span></li>
+            <li><span>INV-5</span><span>Order states only move forward; terminal states never change</span></li>
+            <li><span>INV-6</span><span>Each client order id is accepted once</span></li>
+            <li><span>INV-7</span><span>Replaying the log reproduces the exact state hash</span></li>
+            <li><span>INV-8</span><span>Trading conserves every asset</span></li>
+          </ol>
+        </div>
+        <div class="frame frame--split frame--lit span-6 start-7">
+          <div class="stage"><div class="at-rise">
+            <div class="ui ui-panel ui-term" data-ui="terminal-run">
+              <div class="ui-term__head">
+                <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="ui-term__title">counterpoint/engine</span>
+                <span class="ui-meta">zsh</span>
+                <span class="ui-spacer"></span>
+              </div>
+              <div class="ui-term__screen" data-term-screen>
+                <div class="ui-term__track" data-term-track>
+                  <div class="ui-term__ln ui-term__cmd"><span class="ui-term__cwd">~/<span class="ui-term__up">counterpoint/</span>engine</span><span class="ui-term__sig">$</span><span class="ui-term__typed" data-term-cmd>npm test</span></div>
+                  <div class="ui-term__ln ui-term__meter" data-term-out data-term-meter><span class="ui-term__bar" style="--p:1"><i></i></span><span class="ui-term__count" data-term-count>5 of 5 suites</span></div>
+                  <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">random streams vs reference</span><span class="ui-term__n">hundreds</span></div>
+                  <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">seeded streams</span><span class="ui-term__n">5 × 20,000</span></div>
+                  <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">invariant checker</span><span class="ui-term__n">INV-1 to 8</span></div>
+                  <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">server on real Postgres</span><span class="ui-term__n">pg 16</span></div>
+                  <div class="ui-term__ln ui-term__gap" data-term-out aria-hidden="true"></div>
+                  <div class="ui-term__ln ui-term__sum" data-term-out><span class="ui-term__key">Invariants</span><span class="ui-term__val">8 held</span><span class="ui-term__dim">(8)</span></div>
+                  <div class="ui-term__ln ui-term__sum" data-term-out><span class="ui-term__key">Replay hash</span><span class="ui-term__val">equal</span></div>
+                  <div class="ui-term__ln ui-term__done" data-term-out data-term-done><span class="ui-term__ok"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.3 2.4 2.4 4.6-5"/></svg></span><b>Passed</b></div>
+                  <div class="ui-term__ln ui-term__cmd" data-term-next><span class="ui-term__cwd">~/<span class="ui-term__up">counterpoint/</span>engine</span><span class="ui-term__sig">$</span><span class="ui-term__typed"></span><i class="ui-term__caret" aria-hidden="true"></i></div>
+                </div>
+              </div>
+            </div>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="benchmarks" style="--hm: 2" aria-labelledby="benchmarks-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="benchmarks-h">Benchmarks and crash drills</h2>
+        <p>Measured on an Apple M5 with 10 cores, Node 26 and Postgres 16 on the same machine, with fsync on.</p>
+      </div>
+      <div class="grid stats4" data-moment="counter-rolls">
+        <div class="span-3"><p class="t-stat">404,662</p><p class="t-small muted">commands a second, engine alone, one thread</p></div>
+        <div class="span-3"><p class="t-stat">6,738</p><p class="t-small muted">requests a second end to end, 64 clients</p></div>
+        <div class="span-3"><p class="t-stat">3,424</p><p class="t-small muted">acknowledged orders, none lost after kill -9</p></div>
+        <div class="span-3"><p class="t-stat">2.7 s</p><p class="t-small muted">to replay 1,000,000 commands</p></div>
+      </div>
+      <div class="grid bench-cols" style="margin-top:var(--s-8)">
+        <div class="span-4">
+          <h3>Engine alone</h3>
+          <ul class="rows rows--spec">
+            <li><span class="rows__name">Latency p50</span><span class="rows__value">1.7 µs</span></li>
+            <li><span class="rows__name">Latency p99</span><span class="rows__value">6.9 µs</span></li>
+            <li><span class="rows__name">Trades in 1M commands</span><span class="rows__value">492,214</span></li>
+            <li><span class="rows__name">Hash after replay</span><span class="rows__value">identical</span></li>
+          </ul>
+        </div>
+        <div class="span-4">
+          <h3>HTTP to COMMIT</h3>
+          <ul class="rows rows--spec">
+            <li><span class="rows__name">1 client, p50</span><span class="rows__value">0.54 ms</span></li>
+            <li><span class="rows__name">64 clients, p50 / p99</span><span class="rows__value">8.1 / 19.7 ms</span></li>
+            <li><span class="rows__name">256 clients</span><span class="rows__value">7,903 req/s, p99 168 ms</span></li>
+            <li><span class="rows__name">Group commit, 256 clients</span><span class="rows__value">126 per tx</span></li>
+          </ul>
+        </div>
+        <div class="span-4">
+          <h3>Crash and retry drills</h3>
+          <ul class="rows rows--spec">
+            <li><span class="rows__name">SIGKILL under load</span><span class="rows__value">16 clients</span></li>
+            <li><span class="rows__name">Recovered state hash</span><span class="rows__value">equals replay</span></li>
+            <li><span class="rows__name">50 parallel duplicates</span><span class="rows__value">1 order</span></li>
+            <li><span class="rows__name">Retry, same client id</span><span class="rows__value">original order</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Trade SIM and ORB on simulated funds</h2>
+        <p>New accounts start with 100,000 CRD, 100 SIM and 5,000 ORB.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="/trade">Open the trading demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><span class="mark mark--initial" aria-hidden="true">C</span>Counterpoint</a>
+          <p class="footer__lede">A portfolio project: a spot exchange on simulated funds, with invented assets and no real money.</p>
+        </div>
+        <div class="span-2 start-7 footer__col"><h3>App</h3><ul><li><a href="/ledger">Ledger</a></li><li><a href="/account">Account</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>How it works</h3><ul><li><a href="#replay">Replay</a></li><li><a href="#pipeline">Pipeline</a></li><li><a href="#trading">Trading</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Proof</h3><ul><li><a href="#engine">Engine</a></li><li><a href="#invariants">Invariants</a></li><li><a href="#benchmarks">Benchmarks</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Counterpoint, a portfolio project on simulated funds</span>
+        <div class="socials"></div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<nav class="actionbar" aria-label="Quick actions">
+  <a class="btn btn--primary" href="/trade">Open the trading demo</a>
+</nav>
+
+<script type="module" src="/assets/system.js"></script>
+<script type="module" src="/assets/motion/motion.js"></script>
+<script type="module" src="/assets/layout/layout.js"></script>
+<script type="module" src="/assets/diagrams/mount.js"></script>
+</body>
+</html>
