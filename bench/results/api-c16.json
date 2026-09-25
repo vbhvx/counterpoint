@@ -1,0 +1,23 @@
+{
+  "concurrency": 16,
+  "seconds": 15,
+  "requests": 81876,
+  "accepted": 54797,
+  "rejected": 0,
+  "errors": 0,
+  "ordersThatTradedOnArrival": 27398,
+  "cancels": 27079,
+  "throughputRequestsPerSec": 5457,
+  "latencyMs": {
+    "p50": 2.57,
+    "p90": 3.64,
+    "p99": 5.46,
+    "max": 314.87
+  },
+  "avgCommandsPerCommit": 7.9,
+  "logSeq": 81942,
+  "replayVerify": {
+    "equal": true,
+    "fullReplayMs": 400
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "node": "v26.12.1",
+  "platform": "darwin-arm64",
+  "commands": 1000000,
+  "seed": 49,
+  "trades": 492214,
+  "events": 3548498,
+  "restingOrdersAtEnd": 98406,
+  "bookLevels": {
+    "bids": 36,
+    "asks": 189
+  },
+  "throughputCmdPerSec": 404662,
+  "latencyMicros": {
+    "p50": 1.71,
+    "p99": 6.88,
+    "p999": 12.13,
+    "max": 18582.3
+  },
+  "fullReplaySeconds": 2.7,
+  "replayCmdPerSec": 370811,
+  "stateHashMs": 356,
+  "replayHashEqual": true
+}
