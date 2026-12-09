@@ -1,0 +1,18 @@
+{
+  "name": "@counterpoint/bots",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Bot SDK (HTTP + WebSocket client) and reference bots for the Counterpoint exchange simulator. Simulated funds only.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "start": "tsx src/run.ts"
+  },
+  "dependencies": {
+    "ws": "^8.23.1"
+  }
+}
