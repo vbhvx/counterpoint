@@ -122,7 +122,10 @@ export class Writer extends EventEmitter {
   private readonly snapshotEvery: number;
   private readonly maxQueue: number;
   private readonly log: NonNullable<WriterOptions["log"]>;
-  readonly metrics = { batches: 0, commands: 0, retries: 0, commitFailures: 0, latencies: [] as number[] };
+  readonly metrics = { batches: 0, commands: 0, commitFailures: 0 };
+  /** Ring buffer of the last 10,000 submit->ack latencies (ms). */
+  private readonly latencies = new Float64Array(10_000);
+  private latencyCount = 0;
   lastRecovery: RecoveryReport;
 
   private constructor(
@@ -320,13 +323,11 @@ export class Writer extends EventEmitter {
   }
 
   private recordLatency(ms: number): void {
-    const l = this.metrics.latencies;
-    l.push(ms);
-    if (l.length > 10_000) l.splice(0, l.length - 10_000);
+    this.latencies[this.latencyCount++ % this.latencies.length] = ms;
   }
 
   latencySummary(): { count: number; p50: number; p99: number; max: number } {
-    const l = [...this.metrics.latencies].sort((a, b) => a - b);
+    const l = this.latencies.slice(0, Math.min(this.latencyCount, this.latencies.length)).sort();
     const q = (x: number) => (l.length ? l[Math.min(l.length - 1, Math.floor(x * l.length))]! : 0);
     return { count: l.length, p50: round(q(0.5)), p99: round(q(0.99)), max: round(l[l.length - 1] ?? 0) };
   }

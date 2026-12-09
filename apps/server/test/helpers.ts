@@ -3,7 +3,7 @@ import { resetDatabase } from "../src/db/migrate.js";
 import { createPool, type Pool } from "../src/db/pool.js";
 import { buildApp, type App, type AppOptions } from "../src/http/app.js";
 
-export const DATABASE_URL = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL ?? "";
+export const DATABASE_URL = process.env.TEST_DATABASE_URL ?? ""; // never DATABASE_URL: tests wipe the database
 if (!DATABASE_URL) throw new Error("set TEST_DATABASE_URL to a throwaway Postgres database (it is wiped)");
 
 export async function freshPool(): Promise<Pool> {
