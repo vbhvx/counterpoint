@@ -45,4 +45,4 @@ Run everything with `npm test` (the server suites need `TEST_DATABASE_URL` point
 ## Not covered
 
 - No Playwright flow for the web UI. The UI was checked by screenshot only.
-- No API fuzzing beyond zod's strict schemas and the validation tests.
+- API fuzzing covers `POST /v1/orders` and `DELETE /v1/orders/:id` only (`server/test/fuzz.test.ts`).

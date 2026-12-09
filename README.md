@@ -183,7 +183,7 @@ npm run typecheck
 | Suite | Tests | What |
 |---|---|---|
 | `packages/engine` | 44 | ledger, matching, state machine, idempotency, property tests vs reference matcher, replay/snapshot/codec determinism, README examples |
-| `apps/server` | 32 | HTTP API, auth, validation, rate limit, single-writer lock, 50-parallel duplicates, overdraft race, parallel trading, restart / corrupted snapshot / mid-transaction fault / kill -9 recovery, WebSocket snapshot+delta, private channel, slow consumer, replay endpoints |
+| `apps/server` | 34 | HTTP API, API fuzzing (1,500 random/hostile order bodies: no 5xx, invariants clean), auth, validation, rate limit, single-writer lock, 50-parallel duplicates, overdraft race, parallel trading, restart / corrupted snapshot / mid-transaction fault / kill -9 recovery, WebSocket snapshot+delta, private channel, slow consumer, replay endpoints |
 
 ## Repository layout
 
@@ -207,5 +207,5 @@ docs/                 STRUCTURE.md, architecture.md, api.md, testing.md, runbook
   revoke or multi-key accounts (see `docs/STRUCTURE.md` for what is N/A and why).
 - **Market-data fan-out is in-process.** One server instance; no external pub/sub.
 - **Not built:** portfolio/PnL (50 Basis), risk analytics (52 Sentinel), routing (56 Wayfinder),
-  Playwright UI tests, API fuzzing, deployment (no hosting was set up).
+  Playwright UI tests, deployment (no hosting was set up).
 - **Durability numbers are from macOS**, where fsync is not a full device flush (see Performance).
