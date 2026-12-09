@@ -1,0 +1,22 @@
+{
+  "name": "@counterpoint/engine",
+  "version": "0.1.0",
+  "description": "Deterministic exchange engine: double-entry ledger, price-time order book, matching, event log, snapshots and replay. Simulated funds only.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md"],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "license": "MIT"
+}
