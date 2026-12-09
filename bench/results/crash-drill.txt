@@ -1,0 +1,11 @@
+$ DRILL_DATABASE_URL=... npm run drill:crash -- 5 16      (Apple M5, Node 26.12, Postgres 16.15, fsync on)
+round 1: sent=9038 ackedTotal=7727 lost=0 recovered seq=9057 from snapshot 8560 in 42 ms, violations=0
+round 2: sent=5127 ackedTotal=12104 lost=0 recovered seq=14169 from snapshot 14101 in 55 ms, violations=0
+round 3: sent=3208 ackedTotal=14832 lost=0 recovered seq=17361 from snapshot 17129 in 71 ms, violations=0
+round 4: sent=1530 ackedTotal=16122 lost=0 recovered seq=18875 from snapshot 18640 in 77 ms, violations=0
+round 5: sent=2300 ackedTotal=18070 lost=0 recovered seq=21159 from snapshot 21159 in 98 ms, violations=0
+{ "rounds": 5, "workers": 16, "sent": 21203, "acknowledged": 18070, "lost": 0,
+  "recoveredHash": "84df5f741011a088c76b697399ca55c9dfd92ed7c7f954b31f3c05372f34b255",
+  "fullReplayHash": "84df5f741011a088c76b697399ca55c9dfd92ed7c7f954b31f3c05372f34b255",
+  "hashesEqual": true, "unbalancedLedgerTx": 0, "result": "PASS" }
+("sent" includes in-flight requests cut off by the kill and 422 business rejections such as NO_LIQUIDITY.)
