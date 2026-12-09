@@ -8,6 +8,7 @@ export default defineConfig({
   plugins: [react()],
   build: {
     outDir: "dist",
+    assetsDir: "_app", // public/assets holds the landing page design kit
     rollupOptions: { input: { index: resolve(__dirname, "index.html"), app: resolve(__dirname, "app.html"), notfound: resolve(__dirname, "404.html") } },
   },
   server: {
