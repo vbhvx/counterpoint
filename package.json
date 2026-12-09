@@ -1,0 +1,39 @@
+{
+  "name": "counterpoint",
+  "version": "0.1.0",
+  "private": true,
+  "description": "P2 exchange simulator on simulated funds: double-entry ledger, order book, matching engine, event log, replay",
+  "type": "module",
+  "workspaces": [
+    "packages/engine",
+    "apps/server",
+    "apps/bots",
+    "apps/web"
+  ],
+  "scripts": {
+    "build": "npm run build -w @counterpoint/engine && npm run build -w @counterpoint/server && npm run build -w @counterpoint/bots && npm run build -w @counterpoint/web",
+    "build:engine": "npm run build -w @counterpoint/engine",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run build:engine && npm test --workspaces --if-present",
+    "test:engine": "npm test -w @counterpoint/engine",
+    "test:server": "npm run build:engine && npm test -w @counterpoint/server",
+    "dev": "npm run build:engine && npm run dev -w @counterpoint/server",
+    "bots": "npm run start -w @counterpoint/bots",
+    "bench": "npm run build:engine && node --import tsx bench/engine-bench.ts",
+    "bench:api": "npm run build:engine && node --import tsx bench/api-bench.ts",
+    "drill:crash": "npm run build:engine && node --import tsx scripts/crash-drill.ts",
+    "pg:up": "bash scripts/pg-local.sh start",
+    "pg:down": "bash scripts/pg-local.sh stop"
+  },
+  "engines": {
+    "node": ">=20.11"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "fast-check": "^4.11.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
