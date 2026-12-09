@@ -12,3 +12,6 @@ bench/results/*.tmp
 /.taste-skill/
 /.claude/skills/
 .agents/
+
+# design skill working files inside the web app
+apps/web/.taste-skill/
